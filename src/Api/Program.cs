@@ -98,49 +98,82 @@ try
     });
 
     builder.Services
-        .AddAuthentication(
-            JwtBearerDefaults.AuthenticationScheme)
-        .AddJwtBearer(options =>
-        {
-            options.RequireHttpsMetadata = false;
+     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+     .AddJwtBearer(options =>
+     {
+         options.RequireHttpsMetadata = false;
 
-            options.TokenValidationParameters =
-                new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
+         options.TokenValidationParameters = new TokenValidationParameters
+         {
+             ValidateIssuer = true,
+             ValidateAudience = true,
+             ValidateLifetime = true,
+             ValidateIssuerSigningKey = true,
 
-                    ValidIssuer = settings.Jwt.Issuer,
-                    ValidAudience = settings.Jwt.Audience,
+             ValidIssuer = settings.Jwt.Issuer,
+             ValidAudience = settings.Jwt.Audience,
 
-                    IssuerSigningKey =
-                        new SymmetricSecurityKey(
-                            Encoding.UTF8.GetBytes(
-                                settings.Jwt.SecretKey)),
+             IssuerSigningKey = new SymmetricSecurityKey(
+                 Encoding.UTF8.GetBytes(settings.Jwt.SecretKey)),
 
-                    ClockSkew = TimeSpan.FromMinutes(1)
-                };
-            options.Events = new JwtBearerEvents
-            {
-                OnAuthenticationFailed = context =>
-                {
-                    Console.WriteLine(
-                        $"JWT ERROR: {context.Exception.Message}");
+             ClockSkew = TimeSpan.FromMinutes(1)
+         };
 
-                    return Task.CompletedTask;
-                },
+         options.Events = new JwtBearerEvents
+         {
+             // Token وجود دارد ولی Validation شکست خورده
+             OnAuthenticationFailed = context =>
+             {
+                 context.NoResult();
 
-                OnTokenValidated = context =>
-                {
-                    Console.WriteLine(
-                        $"JWT VALIDATED: {context.Principal?.Identity?.Name}");
+                 context.Response.StatusCode =
+                     StatusCodes.Status401Unauthorized;
 
-                    return Task.CompletedTask;
-                }
-            };
-        });
+                 return context.Response.WriteAsJsonAsync(new
+                 {
+                     success = false,
+                     message = GetAuthenticationErrorMessage(
+                         context.Exception)
+                 });
+             },
+
+             // اصلاً Authentication انجام نشده
+             // مثلاً Authorization endpoint است ولی Bearer Token ارسال نشده
+             OnChallenge = context =>
+             {
+                 context.HandleResponse();
+
+                 context.Response.StatusCode =
+                     StatusCodes.Status401Unauthorized;
+
+                 return context.Response.WriteAsJsonAsync(new
+                 {
+                     success = false,
+                     message = "برای دسترسی به این بخش باید وارد حساب کاربری شوید."
+                 });
+             },
+
+              OnForbidden = context =>
+             {
+                 context.Response.StatusCode =
+                     StatusCodes.Status403Forbidden;
+
+                 return context.Response.WriteAsJsonAsync(new
+                 {
+                     success = false,
+                     message = "شما اجازه انجام این عملیات را ندارید."
+                 });
+             },
+
+              OnTokenValidated = context =>
+             {
+                 Console.WriteLine(
+                     $"JWT VALIDATED: {context.Principal?.Identity?.Name}");
+
+                 return Task.CompletedTask;
+             }
+         };
+     });
 
     builder.Services.AddAuthorization();
     builder.Services.AddEndpointsApiExplorer();
@@ -229,4 +262,29 @@ catch (Exception ex)
 finally
 {
     Log.CloseAndFlush();
+}
+
+
+static string GetAuthenticationErrorMessage(Exception exception)
+{
+    return exception switch
+    {
+        SecurityTokenExpiredException =>
+            "توکن منقضی شده است.",
+
+        SecurityTokenInvalidSignatureException =>
+            "امضای توکن معتبر نیست.",
+
+        SecurityTokenInvalidIssuerException =>
+            "Issuer توکن معتبر نیست.",
+
+        SecurityTokenInvalidAudienceException =>
+            "Audience توکن معتبر نیست.",
+
+        SecurityTokenException =>
+            "توکن احراز هویت معتبر نیست.",
+
+        _ =>
+            "توکن احراز هویت نامعتبر است."
+    };
 }
