@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<RootNamespace>RequestApproval.Application</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Domain\Domain.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Psm.Packages.KafkaConsumer" Version="1.0.7" />
+
+		<PackageReference Include="Psm.Packages.KafkaProducer" Version="1.1.0" />
+
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.1" />
+
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.1" />
+
+		<PackageReference Include="Psm.Core" Version="0.0.2" />
+
+		<PackageReference Include="Psm.Packages.FluentValidation" Version="0.0.2" />
+
+		<PackageReference Include="FluentKafkaProducer" Version="1.0.0" />
+
+		<PackageReference Include="System.Linq.Dynamic.Core" Version="1.6.4" />
+	</ItemGroup>
+
+</Project>
